@@ -11,6 +11,7 @@ class PdfService {
   /// Generate a PDF Document matching the exact layout and design of the reference PDF
   static Future<Uint8List> generateEzbaPdf(EzbaPeriod period) async {
     final pdf = pw.Document();
+    final roundingNotice = EzbaFormatters.roundingNotice(period.currency);
 
     // Load RB Arabic font from local assets
     final fontRegularBytes = await rootBundle.load(
@@ -135,6 +136,17 @@ class PdfService {
           ),
         ),
         build: (context) => [
+          if (roundingNotice != null)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 10),
+              child: pw.Directionality(
+                textDirection: pw.TextDirection.rtl,
+                child: pw.Text(
+                  'ملاحظة: $roundingNotice',
+                  style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey800),
+                ),
+              ),
+            ),
           pw.Directionality(
             textDirection: pw.TextDirection.rtl,
             child: pw.Table(

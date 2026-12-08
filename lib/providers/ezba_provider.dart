@@ -260,6 +260,10 @@ class EzbaProvider extends ChangeNotifier {
     buffer.writeln('📅 *التاريخ:* ${EzbaFormatters.formatDate(p.createdAt)}');
     buffer.writeln('💰 *إجمالي المصاريف:* ${EzbaFormatters.formatCurrency(p.totalExpenses, p.currency)}');
     buffer.writeln('👥 *عدد المشتركين:* ${p.members.length}');
+    final roundingNotice = EzbaFormatters.roundingNotice(p.currency);
+    if (roundingNotice != null) {
+      buffer.writeln('ℹ️ *ملاحظة:* $roundingNotice');
+    }
     buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
 
     buffer.writeln('📊 *تفاصيل البنود والمصاريف:*');

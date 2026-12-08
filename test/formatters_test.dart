@@ -5,7 +5,9 @@ import 'package:al3zba/services/pdf_service.dart';
 import 'package:al3zba/services/storage_service.dart';
 import 'package:al3zba/utils/formatters.dart';
 import 'package:al3zba/widgets/expense_cards_view.dart';
+import 'package:al3zba/widgets/settlement_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
@@ -78,7 +80,51 @@ void main() {
     expect(provider.items.single.totalCost, 66666.66);
     final report = provider.generateWhatsAppSummary();
     expect(report, contains('66,700 YER'));
+    expect(report, contains(EzbaFormatters.roundingNotice('YER')!));
+    provider.updateCurrency('SAR');
+    expect(EzbaFormatters.roundingNotice('SAR'), isNull);
+    expect(provider.generateWhatsAppSummary(), isNot(contains('لأقرب 100 ر.ي')));
     expect(report, isNot(contains('66,666.66')));
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('copying a settlement includes the YER rounding notice', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final provider = EzbaProvider(await StorageService.init());
+    addTearDown(provider.dispose);
+    provider.saveExpenseItem(
+      const ExpenseItem(
+        id: 'copy-test',
+        title: 'Copy test',
+        totalCost: 66666.66,
+        paidByMemberId: 'house',
+      ),
+    );
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: provider,
+        child: const MaterialApp(home: Scaffold(body: SettlementView())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final copy = find.text('نسخ تفاصيل التسوية الكاملة');
+    await tester.ensureVisible(copy);
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+
+    expect(copied, contains(EzbaFormatters.roundingNotice('YER')!));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
 }
