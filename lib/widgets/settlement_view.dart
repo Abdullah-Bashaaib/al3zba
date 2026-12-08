@@ -125,7 +125,12 @@ class SettlementView extends StatelessWidget {
     String currency,
   ) {
     final buf = StringBuffer();
-    buf.writeln('✍🏼 خلاصة ما سيدفعه كل طرف ولمن ..\n');
+    buf.writeln('✍🏼 خلاصة ما سيدفعه كل طرف ولمن ..');
+    final roundingNotice = EzbaFormatters.roundingNotice(currency);
+    if (roundingNotice != null) {
+      buf.writeln('ملاحظة: $roundingNotice');
+    }
+    buf.writeln();
 
     for (final s in detailed) {
       buf.writeln(

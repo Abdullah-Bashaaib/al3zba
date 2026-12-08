@@ -5,6 +5,11 @@ class EzbaFormatters {
   static final NumberFormat _numberFormat = NumberFormat('#,##0.##', 'en_US');
   static final DateFormat _dateFormat = DateFormat('yyyy/MM/dd', 'ar');
 
+  static String? roundingNotice(String currency) =>
+      CurrencyAmounts.usesHundreds(currency)
+          ? 'تُقرّب المبالغ لأقرب 100 ر.ي، وهي أصغر فئة معتمدة في الحساب. ويُوزّع فرق التقريب على الحصص حتى يطابق مجموعها إجمالي المصروف.'
+          : null;
+
   static String formatAmount(double amount, [String currency = 'YER']) {
     return _numberFormat.format(CurrencyAmounts.normalize(amount, currency));
   }

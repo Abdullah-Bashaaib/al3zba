@@ -42,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen>
     final provider = context.watch<EzbaProvider>();
     final period = provider.activePeriod;
     final currency = period.currency;
+    final roundingNotice = EzbaFormatters.roundingNotice(currency);
     final memberCount = period.members.length;
     final avgShare = memberCount > 0 ? period.totalExpenses / memberCount : 0.0;
 
@@ -305,6 +306,34 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             ),
           ),
+
+          if (roundingNotice != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.info_outline,
+                      size: 16,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      roundingNotice,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF334155),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // TabBar
           Container(
