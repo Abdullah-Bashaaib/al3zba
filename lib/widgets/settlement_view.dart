@@ -66,7 +66,8 @@ class SettlementView extends StatelessWidget {
             icon: Icons.summarize_outlined,
             color: const Color(0xFF0F766E),
             title: 'خلاصة ما سيدفعه كل طرف ولمن',
-            subtitle: 'ملخص مجمّع بالإجمالي والتفاصيل البندية',
+            subtitle:
+                'المبالغ للعرض مقرّبة لأقرب مئة. يظل مبلغ التحويل الفعلي ظاهرًا في الخطة أدناه.',
           ),
           const SizedBox(height: 8),
 
@@ -280,7 +281,7 @@ class _MemberSummaryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    EzbaFormatters.formatCurrency(summary.totalToPay, currency),
+                    EzbaFormatters.formatDisplayCurrency(summary.totalToPay, currency),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -346,7 +347,7 @@ class _MemberSummaryCard extends StatelessWidget {
 
                         // المبلغ
                         Text(
-                          EzbaFormatters.formatCurrency(b.amount, currency),
+                          EzbaFormatters.formatDisplayCurrency(b.amount, currency),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -374,6 +375,11 @@ class _TransferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final transferAmount = EzbaFormatters.formatCurrency(s.amount, currency);
+    final displayAmount = EzbaFormatters.formatDisplayCurrency(
+      s.amount,
+      currency,
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -423,7 +429,9 @@ class _TransferCard extends StatelessWidget {
                       border: Border.all(color: const Color(0xFFBFDBFE)),
                     ),
                     child: Text(
-                      EzbaFormatters.formatCurrency(s.amount, currency),
+                      displayAmount == transferAmount
+                          ? displayAmount
+                          : '≈ $displayAmount',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -431,6 +439,12 @@ class _TransferCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (displayAmount != transferAmount)
+                    Text(
+                      'للتحويل: $transferAmount',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 10, color: Color(0xFF475569)),
+                    ),
                   const SizedBox(height: 4),
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.center,

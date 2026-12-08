@@ -155,7 +155,7 @@ class ExpenseTableView extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      EzbaFormatters.formatCurrency(item.totalCost, currency),
+                                      EzbaFormatters.formatDisplayCurrency(item.totalCost, currency),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12.5,
@@ -171,7 +171,7 @@ class ExpenseTableView extends StatelessWidget {
                                 final share = item.getShareForMember(member.id, members);
                                 return DataCell(
                                   Text(
-                                    EzbaFormatters.formatCurrency(share, currency),
+                                    EzbaFormatters.formatDisplayCurrency(share, currency),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: share > 0
@@ -202,7 +202,7 @@ class ExpenseTableView extends StatelessWidget {
                             ),
                             DataCell(
                               Text(
-                                EzbaFormatters.formatCurrency(period.totalExpenses, currency),
+                                EzbaFormatters.formatDisplayCurrency(period.totalExpenses, currency),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -214,7 +214,7 @@ class ExpenseTableView extends StatelessWidget {
                               final totalShare = period.getMemberTotalShare(member.id);
                               return DataCell(
                                 Text(
-                                  EzbaFormatters.formatCurrency(totalShare, currency),
+                                  EzbaFormatters.formatDisplayCurrency(totalShare, currency),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
@@ -286,7 +286,7 @@ class ExpenseTableView extends StatelessWidget {
 
   void _showQuickCostDialog(BuildContext context, ExpenseItem item, String currency) {
     final controller = TextEditingController(
-      text: item.totalCost > 0 ? item.totalCost.toStringAsFixed(0) : '',
+      text: item.totalCost > 0 ? EzbaFormatters.formatAmountForEditing(item.totalCost) : '',
     );
 
     showDialog(
