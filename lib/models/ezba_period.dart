@@ -1,3 +1,4 @@
+import 'currency_amounts.dart';
 import 'member.dart';
 import 'expense_item.dart';
 import 'settlement.dart';
@@ -23,13 +24,23 @@ class EzbaPeriod {
 
   /// Total sum of all expense items
   double get totalExpenses =>
-      items.fold(0.0, (sum, item) => sum + item.totalCost);
+      items.fold(0.0, (sum, item) => sum + item.amountForCurrency(currency));
+
+  bool get hasIncompleteYerSplits =>
+      CurrencyAmounts.usesHundreds(currency) && items.any((item) {
+        final assigned = members.fold(
+          0.0,
+          (sum, member) =>
+              sum + item.getShareForMember(member.id, members, currency),
+        );
+        return assigned != item.amountForCurrency(currency);
+      });
 
   /// Calculate total cost assigned to a member across all items
   double getMemberTotalShare(String memberId) {
     return items.fold(
       0.0,
-      (sum, item) => sum + item.getShareForMember(memberId, members),
+      (sum, item) => sum + item.getShareForMember(memberId, members, currency),
     );
   }
 
@@ -37,7 +48,7 @@ class EzbaPeriod {
   double getMemberTotalPaid(String memberId) {
     return items
         .where((item) => item.paidByMemberId == memberId)
-        .fold(0.0, (sum, item) => sum + item.totalCost);
+        .fold(0.0, (sum, item) => sum + item.amountForCurrency(currency));
   }
 
   /// Calculate net balance for a member (Positive = Person is owed money, Negative = Person owes money)
@@ -48,7 +59,32 @@ class EzbaPeriod {
       (m) => m.id == memberId,
       orElse: () => Member(id: memberId, name: ''),
     );
-    return (paid - share) + member.initialBalance;
+    return (paid - share) + _openingBalance(member);
+  }
+
+  double _openingBalance(Member member) {
+    if (!CurrencyAmounts.usesHundreds(currency) || member.initialBalance == 0) {
+      return member.initialBalance;
+    }
+    final credits = <String, double>{
+      for (final m in members)
+        if (m.initialBalance > 0) m.id: m.initialBalance,
+    };
+    final debts = <String, double>{
+      for (final m in members)
+        if (m.initialBalance < 0) m.id: -m.initialBalance,
+    };
+    final creditTotal = credits.values.fold(0.0, (sum, amount) => sum + amount);
+    final debtTotal = debts.values.fold(0.0, (sum, amount) => sum + amount);
+    // Keep already-balanced opening positions balanced after cash rounding.
+    // An unmatched legacy balance is not assigned to a new debtor.
+    if ((creditTotal - debtTotal).abs() > 0.0001) {
+      return CurrencyAmounts.normalize(member.initialBalance, currency);
+    }
+    if (member.initialBalance > 0) {
+      return CurrencyAmounts.allocateYer(creditTotal, credits)[member.id] ?? 0;
+    }
+    return -(CurrencyAmounts.allocateYer(creditTotal, debts)[member.id] ?? 0);
   }
 
   /// Calculate optimized settlements between members to clear debts
@@ -124,7 +160,7 @@ class EzbaPeriod {
 
       for (final member in members) {
         if (member.id == item.paidByMemberId) continue; // الدافع لا يحتاج تحويل لنفسه
-        final share = item.getShareForMember(member.id, members);
+        final share = item.getShareForMember(member.id, members, currency);
         if (share < 0.01) continue;
 
         payerMap.putIfAbsent(member.id, () => []);

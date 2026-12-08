@@ -15,6 +15,7 @@ class SettlementView extends StatelessWidget {
     final settlements = period.calculateSettlements();
     final detailed = period.calculateDetailedSettlements();
     final currency = period.currency;
+    final incompleteSplits = period.hasIncompleteYerSplits;
 
     if (settlements.isEmpty && detailed.isEmpty) {
       return Center(
@@ -36,19 +37,21 @@ class SettlementView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'جميع الحسابات مصفّاة وخالصة!',
-                style: TextStyle(
+              Text(
+                incompleteSplits ? 'يوجد مصروف بتقسيم ناقص' : 'جميع الحسابات مصفّاة وخالصة!',
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFF1E293B),
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'لا توجد أي مبالغ مستحقة أو ديون معلقة بين الأعضاء في هذه الفترة.',
+              Text(
+                incompleteSplits
+                    ? 'راجع حصص المصروف حتى يطابق مجموعها الإجمالي.'
+                    : 'لا توجد أي مبالغ مستحقة أو ديون معلقة بين الأعضاء في هذه الفترة.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -61,13 +64,18 @@ class SettlementView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (incompleteSplits)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text('يوجد مصروف بتقسيم ناقص. راجع حصصه قبل التحويل.'),
+            ),
           // ─── قسم 1: خلاصة سريعة ────────────────────────────────────────
           _SectionHeader(
             icon: Icons.summarize_outlined,
             color: const Color(0xFF0F766E),
             title: 'خلاصة ما سيدفعه كل طرف ولمن',
             subtitle:
-                'المبالغ للعرض مقرّبة لأقرب مئة. يظل مبلغ التحويل الفعلي ظاهرًا في الخطة أدناه.',
+                'ملخص مجمّع بالإجمالي والتفاصيل البندية',
           ),
           const SizedBox(height: 8),
 
@@ -281,7 +289,7 @@ class _MemberSummaryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    EzbaFormatters.formatDisplayCurrency(summary.totalToPay, currency),
+                    EzbaFormatters.formatCurrency(summary.totalToPay, currency),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -347,7 +355,7 @@ class _MemberSummaryCard extends StatelessWidget {
 
                         // المبلغ
                         Text(
-                          EzbaFormatters.formatDisplayCurrency(b.amount, currency),
+                          EzbaFormatters.formatCurrency(b.amount, currency),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -375,11 +383,6 @@ class _TransferCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final transferAmount = EzbaFormatters.formatCurrency(s.amount, currency);
-    final displayAmount = EzbaFormatters.formatDisplayCurrency(
-      s.amount,
-      currency,
-    );
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -429,9 +432,7 @@ class _TransferCard extends StatelessWidget {
                       border: Border.all(color: const Color(0xFFBFDBFE)),
                     ),
                     child: Text(
-                      displayAmount == transferAmount
-                          ? displayAmount
-                          : '≈ $displayAmount',
+                      EzbaFormatters.formatCurrency(s.amount, currency),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -439,12 +440,6 @@ class _TransferCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (displayAmount != transferAmount)
-                    Text(
-                      'للتحويل: $transferAmount',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF475569)),
-                    ),
                   const SizedBox(height: 4),
                   const Row(
                     mainAxisAlignment: MainAxisAlignment.center,

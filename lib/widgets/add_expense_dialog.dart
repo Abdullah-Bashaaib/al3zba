@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/ezba_provider.dart';
 import '../models/expense_item.dart';
+import '../models/currency_amounts.dart';
 import '../utils/formatters.dart';
 
 class AddExpenseDialog extends StatefulWidget {
@@ -40,10 +41,11 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   void initState() {
     super.initState();
     final item = widget.itemToEdit;
+    final currency = context.read<EzbaProvider>().currency;
     _titleController = TextEditingController(text: item?.title ?? '');
     _costController = TextEditingController(
       text: item != null && item.totalCost > 0
-          ? EzbaFormatters.formatAmountForEditing(item.totalCost)
+          ? EzbaFormatters.formatAmountForEditing(item.totalCost, currency)
           : '',
     );
     _notesController = TextEditingController(text: item?.notes ?? '');
@@ -68,10 +70,13 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   void _initCustomControllers(EzbaProvider provider) {
     for (final m in provider.members) {
       if (!_customControllers.containsKey(m.id)) {
-        final existingVal = widget.itemToEdit?.customShares[m.id];
+        final item = widget.itemToEdit;
+        final existingVal = item?.splitType == SplitType.customAmounts
+            ? item?.getShareForMember(m.id, provider.members, provider.currency)
+            : null;
         _customControllers[m.id] = TextEditingController(
           text: existingVal != null && existingVal > 0
-              ? EzbaFormatters.formatAmountForEditing(existingVal)
+              ? EzbaFormatters.formatAmountForEditing(existingVal, provider.currency)
               : '',
         );
       }
@@ -179,6 +184,9 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: 'المبلغ الإجمالي ($currency) *',
+                        helperText: CurrencyAmounts.usesHundreds(currency)
+                            ? 'يُحسب المبلغ لأقرب 100 ر.ي'
+                            : null,
                         hintText: '0',
                         prefixIcon: const Icon(Icons.attach_money),
                       ),
@@ -425,12 +433,26 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
       return;
     }
 
-    final totalCost = double.tryParse(_costController.text.trim()) ?? 0.0;
+    final rawCost = _costController.text.trim();
+    final totalCost = rawCost.isEmpty ? 0.0 : EzbaFormatters.parseAmount(rawCost);
+    if (totalCost == null || totalCost < 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أدخل مبلغًا إجماليًا صالحًا')),
+      );
+      return;
+    }
 
     Map<String, double> customShares = {};
     if (_splitType == SplitType.customAmounts) {
       for (final entry in _customControllers.entries) {
-        final amt = double.tryParse(entry.value.text.trim()) ?? 0.0;
+        final raw = entry.value.text.trim();
+        final amt = raw.isEmpty ? 0.0 : EzbaFormatters.parseAmount(raw);
+        if (amt == null || amt < 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('أدخل مبلغًا صالحًا لكل حصة')),
+          );
+          return;
+        }
         if (amt > 0) {
           customShares[entry.key] = amt;
         }
@@ -439,6 +461,26 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
 
     final provider = context.read<EzbaProvider>();
     final isEditing = widget.itemToEdit != null;
+    final currency = provider.currency;
+    if (CurrencyAmounts.usesHundreds(currency)) {
+      if (_splitType == SplitType.equalSelected &&
+          !_includedMemberIds.any((id) => provider.members.any((member) => member.id == id))) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('اختر عضوًا واحدًا على الأقل لتقسيم المصروف')),
+        );
+        return;
+      }
+      if (_splitType == SplitType.customAmounts) {
+        final assigned = customShares.values.fold(0.0, (sum, amount) => sum + amount);
+        if (CurrencyAmounts.normalize(assigned, currency) !=
+            CurrencyAmounts.normalize(totalCost, currency)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('مجموع الحصص يجب أن يطابق الإجمالي بعد التقريب')),
+          );
+          return;
+        }
+      }
+    }
 
     final item = ExpenseItem(
       id: isEditing

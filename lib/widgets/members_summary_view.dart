@@ -134,7 +134,7 @@ class MembersSummaryView extends StatelessWidget {
                         Expanded(
                           child: _buildMetricItem(
                             title: 'إجمالي النصيب',
-                            amount: EzbaFormatters.formatDisplayCurrency(share, currency),
+                            amount: EzbaFormatters.formatCurrency(share, currency),
                             icon: Icons.receipt,
                             iconColor: const Color(0xFF64748B),
                           ),
@@ -147,7 +147,7 @@ class MembersSummaryView extends StatelessWidget {
                         Expanded(
                           child: _buildMetricItem(
                             title: 'إجمالي ما دفعه',
-                            amount: EzbaFormatters.formatDisplayCurrency(paid, currency),
+                            amount: EzbaFormatters.formatCurrency(paid, currency),
                             icon: Icons.payments_outlined,
                             iconColor: const Color(0xFF0D9488),
                           ),
@@ -228,8 +228,8 @@ class MembersSummaryView extends StatelessWidget {
     final textColor = isPositive ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
     final borderColor = isPositive ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5);
     final label = isPositive
-        ? 'له: +${EzbaFormatters.formatDisplayCurrency(net, currency)}'
-        : 'عليه: ${EzbaFormatters.formatDisplayCurrency(net.abs(), currency)}';
+        ? 'له: +${EzbaFormatters.formatCurrency(net, currency)}'
+        : 'عليه: ${EzbaFormatters.formatCurrency(net.abs(), currency)}';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

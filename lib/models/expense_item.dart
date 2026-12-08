@@ -1,3 +1,4 @@
+import 'currency_amounts.dart';
 import 'member.dart';
 
 enum SplitType {
@@ -29,28 +30,43 @@ class ExpenseItem {
     this.date,
   });
 
-  /// Calculate share for a specific member
-  double getShareForMember(String memberId, List<Member> allMembers) {
-    if (totalCost <= 0) return 0.0;
+  double amountForCurrency(String currency) =>
+      CurrencyAmounts.normalize(totalCost, currency);
 
-    switch (splitType) {
-      case SplitType.equalAll:
-        if (allMembers.isEmpty) return 0.0;
-        return totalCost / allMembers.length;
+  double getShareForMember(
+    String memberId,
+    List<Member> allMembers, [
+    String currency = 'YER',
+  ]) {
+    if (totalCost <= 0 || !totalCost.isFinite) return 0.0;
 
-      case SplitType.equalSelected:
-        final membersCount = includedMemberIds.isEmpty
-            ? allMembers.length
-            : includedMemberIds.length;
-        if (membersCount == 0) return 0.0;
-        if (includedMemberIds.isEmpty || includedMemberIds.contains(memberId)) {
-          return totalCost / membersCount;
-        }
-        return 0.0;
+    final weights = <String, double>{
+      for (final member in allMembers)
+        if (splitType == SplitType.equalAll ||
+            (splitType == SplitType.equalSelected &&
+                includedMemberIds.contains(member.id)))
+          member.id: 1.0,
+    };
 
-      case SplitType.customAmounts:
+    if (splitType == SplitType.customAmounts) {
+      if (!CurrencyAmounts.usesHundreds(currency)) {
         return customShares[memberId] ?? 0.0;
+      }
+      for (final member in allMembers) {
+        final share = customShares[member.id] ?? 0.0;
+        if (share > 0 && share.isFinite) weights[member.id] = share;
+      }
+      // A custom split entered with incomplete amounts in an older version
+      // must not silently charge members for the unassigned difference.
+      final assigned = weights.values.fold(0.0, (sum, share) => sum + share);
+      return CurrencyAmounts.allocateYer(assigned, weights)[memberId] ?? 0.0;
     }
+
+    if (!weights.containsKey(memberId)) return 0.0;
+    if (CurrencyAmounts.usesHundreds(currency)) {
+      return CurrencyAmounts.allocateYer(totalCost, weights)[memberId] ?? 0.0;
+    }
+    return totalCost / weights.length;
   }
 
   Map<String, dynamic> toJson() => {

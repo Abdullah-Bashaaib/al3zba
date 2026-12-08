@@ -1,35 +1,41 @@
 import 'package:intl/intl.dart';
+import '../models/currency_amounts.dart';
 
 class EzbaFormatters {
   static final NumberFormat _numberFormat = NumberFormat('#,##0.##', 'en_US');
-  static final NumberFormat _displayNumberFormat = NumberFormat('#,##0', 'en_US');
   static final DateFormat _dateFormat = DateFormat('yyyy/MM/dd', 'ar');
 
-  static String formatAmount(double amount) {
-    if (amount == amount.roundToDouble()) {
-      return NumberFormat('#,##0', 'en_US').format(amount);
-    }
-    return _numberFormat.format(amount);
+  static String formatAmount(double amount, [String currency = 'YER']) {
+    return _numberFormat.format(CurrencyAmounts.normalize(amount, currency));
   }
 
   static String formatCurrency(double amount, [String currency = 'YER']) {
-    return '${formatAmount(amount)} $currency';
+    return '${formatAmount(amount, currency)} $currency';
   }
 
-  /// Rounds only the number shown on screen; don't use for input or exports.
-  static String formatDisplayAmount(double amount) {
-    final rounded = (amount / 100).roundToDouble() * 100;
-    return _displayNumberFormat.format(rounded == 0 ? 0 : rounded);
-  }
-
-  static String formatDisplayCurrency(double amount, [String currency = 'YER']) {
-    return '${formatDisplayAmount(amount)} $currency';
-  }
-
-  /// Keeps saved decimal values when a user opens and saves an edit form.
-  static String formatAmountForEditing(double amount) {
+  static String formatAmountForEditing(double amount, String currency) {
+    if (CurrencyAmounts.usesHundreds(currency)) {
+      return formatAmount(amount, currency);
+    }
     final text = amount.toString();
     return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+  }
+
+  static double? parseAmount(String text) {
+    final normalized = text
+        .trim()
+        .replaceAllMapped(RegExp('[٠-٩۰-۹]'), (match) {
+          final char = match.group(0)!;
+          final eastern = '٠١٢٣٤٥٦٧٨٩'.indexOf(char);
+          return (eastern >= 0 ? eastern : '۰۱۲۳۴۵۶۷۸۹'.indexOf(char)).toString();
+        })
+        .replaceAll('٬', ',')
+        .replaceAll('٫', '.');
+    if (!RegExp(r'^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$').hasMatch(normalized)) {
+      return null;
+    }
+    final value = double.tryParse(normalized.replaceAll(',', ''));
+    return value != null && value.isFinite ? value : null;
   }
 
   static String formatDate(DateTime date) {
