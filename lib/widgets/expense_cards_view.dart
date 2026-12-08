@@ -111,7 +111,7 @@ class ExpenseCardsView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            EzbaFormatters.formatCurrency(item.totalCost, currency),
+                            EzbaFormatters.formatDisplayCurrency(item.totalCost, currency),
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -156,7 +156,7 @@ class ExpenseCardsView extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          '${m.name}: ${EzbaFormatters.formatAmount(share)}',
+                          '${m.name}: ${EzbaFormatters.formatDisplayAmount(share)}',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: share > 0 ? FontWeight.w600 : FontWeight.normal,

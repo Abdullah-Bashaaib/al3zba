@@ -108,7 +108,7 @@ class PeriodSelectorSheet extends StatelessWidget {
                       ),
                     ),
                     subtitle: Text(
-                      'الإجمالي: ${EzbaFormatters.formatCurrency(period.totalExpenses, period.currency)} • ${period.members.length} أعضاء',
+                      'الإجمالي: ${EzbaFormatters.formatDisplayCurrency(period.totalExpenses, period.currency)} • ${period.members.length} أعضاء',
                       style: const TextStyle(fontSize: 12),
                     ),
                     trailing: Row(

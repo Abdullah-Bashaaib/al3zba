@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/ezba_provider.dart';
 import '../models/expense_item.dart';
+import '../utils/formatters.dart';
 
 class AddExpenseDialog extends StatefulWidget {
   final ExpenseItem? itemToEdit;
@@ -42,7 +43,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
     _titleController = TextEditingController(text: item?.title ?? '');
     _costController = TextEditingController(
       text: item != null && item.totalCost > 0
-          ? item.totalCost.toStringAsFixed(0)
+          ? EzbaFormatters.formatAmountForEditing(item.totalCost)
           : '',
     );
     _notesController = TextEditingController(text: item?.notes ?? '');
@@ -70,7 +71,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
         final existingVal = widget.itemToEdit?.customShares[m.id];
         _customControllers[m.id] = TextEditingController(
           text: existingVal != null && existingVal > 0
-              ? existingVal.toStringAsFixed(0)
+              ? EzbaFormatters.formatAmountForEditing(existingVal)
               : '',
         );
       }
