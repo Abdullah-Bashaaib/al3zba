@@ -264,7 +264,7 @@ class EzbaProvider extends ChangeNotifier {
 
     buffer.writeln('📊 *تفاصيل البنود والمصاريف:*');
     for (final item in p.items) {
-      buffer.writeln('• ${item.title}: ${EzbaFormatters.formatCurrency(item.totalCost, p.currency)}');
+      buffer.writeln('• ${item.title}: ${EzbaFormatters.formatCurrency(item.amountForCurrency(p.currency), p.currency)}');
     }
     buffer.writeln('━━━━━━━━━━━━━━━━━━━━');
 
@@ -278,9 +278,9 @@ class EzbaProvider extends ChangeNotifier {
       if (net.abs() < 0.01) {
         netText = 'خالص ✅';
       } else if (net > 0) {
-        netText = 'له (+${EzbaFormatters.formatAmount(net)} ${p.currency}) 🟢';
+        netText = 'له (+${EzbaFormatters.formatAmount(net, p.currency)} ${p.currency}) 🟢';
       } else {
-        netText = 'عليه (${EzbaFormatters.formatAmount(net.abs())} ${p.currency}) 🔴';
+        netText = 'عليه (${EzbaFormatters.formatAmount(net.abs(), p.currency)} ${p.currency}) 🔴';
       }
 
       buffer.writeln('🔹 *${m.name}:*');

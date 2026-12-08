@@ -111,11 +111,11 @@ class ExpenseCardsView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            EzbaFormatters.formatDisplayCurrency(item.totalCost, currency),
+                            EzbaFormatters.formatCurrency(item.amountForCurrency(currency), currency),
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: item.totalCost > 0
+                              color: item.amountForCurrency(currency) > 0
                                   ? const Color(0xFF2563EB)
                                   : const Color(0xFF64748B),
                             ),
@@ -141,7 +141,7 @@ class ExpenseCardsView extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 6,
                     children: members.map((m) {
-                      final share = item.getShareForMember(m.id, members);
+                      final share = item.getShareForMember(m.id, members, currency);
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
@@ -156,7 +156,7 @@ class ExpenseCardsView extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          '${m.name}: ${EzbaFormatters.formatDisplayAmount(share)}',
+                          '${m.name}: ${EzbaFormatters.formatAmount(share, currency)}',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: share > 0 ? FontWeight.w600 : FontWeight.normal,

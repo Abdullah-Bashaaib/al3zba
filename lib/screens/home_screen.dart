@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen>
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    EzbaFormatters.formatDisplayCurrency(
+                    EzbaFormatters.formatCurrency(
                       period.totalExpenses,
                       currency,
                     ),
@@ -290,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            'المتوسط: ${EzbaFormatters.formatDisplayCurrency(avgShare, currency)}',
+                            'المتوسط: ${EzbaFormatters.formatCurrency(avgShare, currency)}',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,

@@ -40,10 +40,10 @@ class PdfService {
     for (final item in items) {
       final row = <String>[
         item.title,
-        EzbaFormatters.formatCurrency(item.totalCost, period.currency),
+        EzbaFormatters.formatCurrency(item.amountForCurrency(period.currency), period.currency),
         ...members.map(
           (m) => EzbaFormatters.formatCurrency(
-            item.getShareForMember(m.id, members),
+            item.getShareForMember(m.id, members, period.currency),
             period.currency,
           ),
         ),
@@ -319,7 +319,7 @@ class PdfService {
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [
                         pw.Text(
-                          '${m.name}:  النصيب: ${EzbaFormatters.formatAmount(share)}  |  دفع: ${EzbaFormatters.formatAmount(paid)}',
+                          '${m.name}:  النصيب: ${EzbaFormatters.formatAmount(share, period.currency)}  |  دفع: ${EzbaFormatters.formatAmount(paid, period.currency)}',
                           style: const pw.TextStyle(fontSize: 9),
                         ),
                         pw.Text(

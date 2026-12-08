@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/ezba_provider.dart';
 import '../models/expense_item.dart';
 import '../utils/formatters.dart';
+import '../models/currency_amounts.dart';
 import 'add_expense_dialog.dart';
 
 class ExpenseTableView extends StatelessWidget {
@@ -149,17 +150,17 @@ class ExpenseTableView extends StatelessWidget {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: item.totalCost > 0
+                                      color: item.amountForCurrency(currency) > 0
                                           ? const Color(0xFFEFF6FF)
                                           : Colors.transparent,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      EzbaFormatters.formatDisplayCurrency(item.totalCost, currency),
+                                      EzbaFormatters.formatCurrency(item.amountForCurrency(currency), currency),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12.5,
-                                        color: item.totalCost > 0
+                                        color: item.amountForCurrency(currency) > 0
                                             ? const Color(0xFF1D4ED8)
                                             : const Color(0xFF64748B),
                                       ),
@@ -168,10 +169,10 @@ class ExpenseTableView extends StatelessWidget {
                                 ),
                               ),
                               ...members.map((member) {
-                                final share = item.getShareForMember(member.id, members);
+                                final share = item.getShareForMember(member.id, members, currency);
                                 return DataCell(
                                   Text(
-                                    EzbaFormatters.formatDisplayCurrency(share, currency),
+                                    EzbaFormatters.formatCurrency(share, currency),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: share > 0
@@ -202,7 +203,7 @@ class ExpenseTableView extends StatelessWidget {
                             ),
                             DataCell(
                               Text(
-                                EzbaFormatters.formatDisplayCurrency(period.totalExpenses, currency),
+                                EzbaFormatters.formatCurrency(period.totalExpenses, currency),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -214,7 +215,7 @@ class ExpenseTableView extends StatelessWidget {
                               final totalShare = period.getMemberTotalShare(member.id);
                               return DataCell(
                                 Text(
-                                  EzbaFormatters.formatDisplayCurrency(totalShare, currency),
+                                  EzbaFormatters.formatCurrency(totalShare, currency),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
@@ -285,8 +286,12 @@ class ExpenseTableView extends StatelessWidget {
   }
 
   void _showQuickCostDialog(BuildContext context, ExpenseItem item, String currency) {
+    if (item.splitType == SplitType.customAmounts && CurrencyAmounts.usesHundreds(currency)) {
+      _showEditItemDialog(context, item);
+      return;
+    }
     final controller = TextEditingController(
-      text: item.totalCost > 0 ? EzbaFormatters.formatAmountForEditing(item.totalCost) : '',
+      text: item.amountForCurrency(currency) > 0 ? EzbaFormatters.formatAmountForEditing(item.amountForCurrency(currency), currency) : '',
     );
 
     showDialog(
@@ -310,7 +315,14 @@ class ExpenseTableView extends StatelessWidget {
           ),
           ElevatedButton(
             onPressed: () {
-              final cost = double.tryParse(controller.text) ?? 0.0;
+              final raw = controller.text.trim();
+              final cost = raw.isEmpty ? 0.0 : EzbaFormatters.parseAmount(raw);
+              if (cost == null || cost < 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('أدخل مبلغًا إجماليًا صالحًا')),
+                );
+                return;
+              }
               context.read<EzbaProvider>().updateItemCost(item.id, cost);
               Navigator.pop(ctx);
             },

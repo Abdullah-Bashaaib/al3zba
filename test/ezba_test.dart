@@ -36,14 +36,13 @@ void main() {
       // Verify total expenses = 135,000 YER
       expect(updatedPeriod.totalExpenses, 135000.0);
 
-      // Verify each member share is exactly 33,750 YER (135,000 / 4)
-      for (final member in updatedPeriod.members) {
-        final share = rationItem.getShareForMember(member.id, updatedPeriod.members);
-        expect(share, 33750.0);
+      // Two remainder units are split in member order; no riyals disappear.
+      final shares = updatedPeriod.members
+          .map((member) => updatedPeriod.getMemberTotalShare(member.id))
+          .toList();
+      expect(shares, [33800.0, 33800.0, 33700.0, 33700.0]);
+      expect(shares.reduce((a, b) => a + b), updatedPeriod.totalExpenses);
 
-        final totalShare = updatedPeriod.getMemberTotalShare(member.id);
-        expect(totalShare, 33750.0);
-      }
     });
 
     test('Custom split and selective split calculations', () {
@@ -110,22 +109,73 @@ void main() {
         items: items,
       );
 
-      // Majdi paid 135,000 and his share is 33,750 -> Net balance = +101,250 (له)
-      expect(period.getMemberNetBalance('majdi'), 101250.0);
+      expect(period.getMemberNetBalance('majdi'), 101300.0);
+      expect(period.getMemberNetBalance('house'), -33800.0);
+      expect(period.getMemberNetBalance('munir'), -33800.0);
+      expect(period.getMemberNetBalance('salem'), -33700.0);
 
-      // Others paid 0 and their share is 33,750 -> Net balance = -33,750 (عليهم)
-      expect(period.getMemberNetBalance('house'), -33750.0);
-      expect(period.getMemberNetBalance('munir'), -33750.0);
-      expect(period.getMemberNetBalance('salem'), -33750.0);
-
-      // Verify settlements
       final settlements = period.calculateSettlements();
-      expect(settlements.length, 3);
+      expect(settlements.map((s) => s.toMemberName), everyElement('مجدي'));
+      expect(settlements.map((s) => s.amount), [33800.0, 33800.0, 33700.0]);
+      expect(period.calculateDetailedSettlements().map((s) => s.totalToPay),
+          [33800.0, 33800.0, 33700.0]);
+      final dollarPeriod = period.copyWith(currency: 'USD');
+      expect(dollarPeriod.getMemberTotalShare('majdi'), 33750.0);
+      expect(dollarPeriod.getMemberNetBalance('majdi'), 101250.0);
 
-      for (final s in settlements) {
-        expect(s.toMemberName, 'مجدي');
-        expect(s.amount, 33750.0);
-      }
+    });
+    test('rounds all YER totals and reconciles a custom split', () {
+      final period = EzbaPeriod.createDefault();
+      const receipt = ExpenseItem(
+        id: 'bill',
+        title: 'Cash receipt',
+        totalCost: 66666.66,
+        splitType: SplitType.customAmounts,
+        customShares: {'house': 33333.33, 'munir': 33333.33},
+        paidByMemberId: 'house',
+      );
+      final active = period.copyWith(items: [receipt]);
+      expect(active.totalExpenses, 66700.0);
+      expect(active.getMemberTotalPaid('house'), 66700.0);
+      expect(active.getMemberTotalShare('house'), 33400.0);
+      expect(active.getMemberTotalShare('munir'), 33300.0);
+      expect(active.calculateSettlements().single.amount, 33300.0);
+      expect(active.calculateDetailedSettlements().single.totalToPay, 33300.0);
+      expect(receipt.toJson()['totalCost'], 66666.66);
+
+      final legacy = active.copyWith(items: [
+        receipt.copyWith(customShares: {'house': 20000.0, 'munir': 4000.0}),
+      ]);
+      expect(active.hasIncompleteYerSplits, isFalse);
+      expect(legacy.getMemberTotalShare('munir'), 4000.0);
+      expect(legacy.hasIncompleteYerSplits, isTrue);
+    });
+
+    test('allocates selected shares, including cases below one note per member', () {
+      final active = EzbaPeriod.createDefault().copyWith(items: [
+        const ExpenseItem(
+          id: 'tiny',
+          title: 'Cash',
+          totalCost: 50.0,
+          splitType: SplitType.equalSelected,
+          includedMemberIds: ['munir', 'salem', 'majdi'],
+          paidByMemberId: 'house',
+        ),
+      ]);
+      expect(active.totalExpenses, 100.0);
+      expect(active.members.map((m) => active.getMemberTotalShare(m.id)),
+          [0.0, 100.0, 0.0, 0.0]);
+      expect(active.calculateSettlements().single.amount, 100.0);
+    });
+    test('balanced opening balances stay balanced after rounding', () {
+      final period = EzbaPeriod.createDefault().copyWith(members: [
+        const Member(id: 'a', name: 'A', initialBalance: 50.0),
+        const Member(id: 'b', name: 'B', initialBalance: 50.0),
+        const Member(id: 'c', name: 'C', initialBalance: -100.0),
+      ]);
+      expect(period.members.map((m) => period.getMemberNetBalance(m.id)),
+          [100.0, 0.0, -100.0]);
+      expect(period.calculateSettlements().single.amount, 100.0);
     });
   });
 }
